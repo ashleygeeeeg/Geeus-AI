@@ -9,6 +9,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
+import secrets
 import bcrypt
 import jwt
 from datetime import datetime, timezone, timedelta
@@ -50,7 +51,7 @@ db_name = os.environ.get('DB_NAME', 'geeus')
 client = AsyncIOMotorClient(mongo_url)
 db = client[db_name]
 
-JWT_SECRET = os.environ.get('JWT_SECRET', 'maligeeai-secret-key-change-in-prod-2025')
+JWT_SECRET = os.environ.get('JWT_SECRET', '').strip() or None
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
 app = FastAPI()
@@ -146,6 +147,11 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
+def _require_jwt_secret() -> str:
+    if not JWT_SECRET:
+        raise HTTPException(status_code=500, detail="Authentication is not configured")
+    return JWT_SECRET
+
 def create_token(user_id: str, email: str) -> str:
     payload = {
         'user_id': user_id,
@@ -153,11 +159,11 @@ def create_token(user_id: str, email: str) -> str:
         'exp': datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRY_HOURS),
         'iat': datetime.now(timezone.utc)
     }
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+    return jwt.encode(payload, _require_jwt_secret(), algorithm=JWT_ALGORITHM)
 
 def decode_token(token: str) -> dict:
     try:
-        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        return jwt.decode(token, _require_jwt_secret(), algorithms=[JWT_ALGORITHM])
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
     except jwt.InvalidTokenError:
@@ -363,9 +369,9 @@ async def _save_chat_messages(session_id: str, user_id: str, message: str, respo
 
 
 @api_router.post("/chat")
-async def chat_with_ai(data: ChatMessage, user=Depends(get_optional_user)) -> dict:
+async def chat_with_ai(data: ChatMessage, user=Depends(get_current_user)) -> dict:
     session_id = data.session_id or str(uuid.uuid4())
-    user_id = user['id'] if user else 'anonymous'
+    user_id = user['id']
     if not EMERGENT_LLM_KEY or LlmChat is None or UserMessage is None:
         response = (
             "AI chat is not configured yet. The rest of the app still works. "
@@ -386,8 +392,8 @@ async def chat_with_ai(data: ChatMessage, user=Depends(get_optional_user)) -> di
         await _save_chat_messages(session_id, user_id, data.message, response)
         return {"response": response, "session_id": session_id}
     except Exception as e:
-        logger.error(f"AI chat error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"AI service error: {str(e)}")
+        logger.error("AI chat error")
+        raise HTTPException(status_code=500, detail="AI service request failed")
 
 @api_router.get("/chat/history/{session_id}")
 async def get_chat_history(session_id: str, user=Depends(get_current_user)) -> list:
@@ -467,12 +473,6 @@ async def create_waitlist_entry(entry: WaitlistCreate) -> WaitlistEntry:
 async def get_waitlist_count() -> dict:
     return {"count": await db.waitlist.count_documents({})}
 
-@api_router.post("/seed")
-async def seed_data() -> dict:
-    await seed_data_internal()
-    return {"message": "Database seeded successfully"}
-
-
 from routes.appmaker24 import register as register_appmaker24_routes
 from routes.system import router as system_router
 
@@ -498,8 +498,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+async def ensure_jwt_secret() -> None:
+    global JWT_SECRET
+    env_secret = os.environ.get('JWT_SECRET', '').strip()
+    if env_secret:
+        JWT_SECRET = env_secret
+        return
+    if JWT_SECRET:
+        return
+    existing = await db.app_secrets.find_one({"name": "jwt_secret"})
+    if existing and existing.get("value"):
+        JWT_SECRET = existing["value"]
+        return
+    JWT_SECRET = secrets.token_hex(48)
+    await db.app_secrets.update_one(
+        {"name": "jwt_secret"},
+        {"$set": {"name": "jwt_secret", "value": JWT_SECRET}},
+        upsert=True,
+    )
+
 @app.on_event("startup")
 async def startup_seed_data() -> None:
+    await ensure_jwt_secret()
     await seed_data_internal()
 
 

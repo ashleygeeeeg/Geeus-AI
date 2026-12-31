@@ -209,12 +209,13 @@ async function handle(request, path) {
     });
   }
   if (method === "POST" && route === "chat") {
-    const auth = await getUserFromRequest(request, { required: false });
+    const auth = await getUserFromRequest(request);
+    if (auth.error) return auth.error;
     const body = await readJson(request);
     const message = clip(body.message, 4000);
     if (!message) return jsonError("Message required", 400);
     const sessionId = clip(body.session_id, 80) || newId();
-    const userId = auth.user?.id || "anonymous";
+    const userId = auth.user.id;
     // Optional key: hosted chat stays on the setup message until a live provider is wired.
     void process.env.EMERGENT_LLM_KEY;
     const response = CHAT_SETUP_MESSAGE;

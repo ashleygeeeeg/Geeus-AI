@@ -291,10 +291,8 @@ class TestSeed:
         """Test seeding data."""
         response = client.post("/api/seed")
         
-        assert response.status_code == 200
-        data = response.json()
-        assert "Database seeded successfully" in data["message"]
-        mock_seed.assert_called_once()
+        assert response.status_code == 404
+        mock_seed.assert_not_called()
 
 
 class TestRoot:
