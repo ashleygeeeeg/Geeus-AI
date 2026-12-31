@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 
-const API = process.env.REACT_APP_BACKEND_URL || "http://localhost:8000";
+import { getBackendUrl } from "../config/apiBase";
+
+const API = getBackendUrl();
 
 export default function AdminProviders() {
   const [data, setData] = useState({ available: [], configured: [] });
