@@ -9,9 +9,18 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => (
-    typeof window === 'undefined' ? null : localStorage.getItem('maligee_token')
-  ));
+  const [token, setToken] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    const hash = window.location.hash || '';
+    const match = hash.match(/google_token=([^&]+)/);
+    if (match) {
+      const googleToken = decodeURIComponent(match[1]);
+      localStorage.setItem('maligee_token', googleToken);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return googleToken;
+    }
+    return localStorage.getItem('maligee_token');
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

@@ -8,6 +8,15 @@ import {
   publicUser,
   verifyPassword,
 } from "../../../lib/auth.js";
+import {
+  createGoogleState,
+  exchangeGoogleCode,
+  googleAuthorizeUrl,
+  googleConfigured,
+  loginWithGoogleProfile,
+  publicOrigin,
+  verifyGoogleState,
+} from "../../../lib/google.js";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +81,31 @@ async function handle(request, path) {
     );
     return Response.json(entry);
   }
+  if (method === "GET" && route === "auth/google") {
+    if (!googleConfigured()) {
+      return Response.redirect(`${publicOrigin(request)}/auth?google=missing`, 302);
+    }
+    const state = await createGoogleState();
+    return Response.redirect(googleAuthorizeUrl(state, request), 302);
+  }
+  if (method === "GET" && route === "auth/google/callback") {
+    const url = new URL(request.url);
+    const code = url.searchParams.get("code") || "";
+    const state = url.searchParams.get("state") || "";
+    if (!googleConfigured() || !code || !state) {
+      return Response.redirect(`${publicOrigin(request)}/auth?google=failed`, 302);
+    }
+    try {
+      if (!(await verifyGoogleState(state))) {
+        return Response.redirect(`${publicOrigin(request)}/auth?google=failed`, 302);
+      }
+      const profile = await exchangeGoogleCode(code, request);
+      const session = await loginWithGoogleProfile(profile);
+      return Response.redirect(`${publicOrigin(request)}/auth#google_token=${encodeURIComponent(session.token)}`, 302);
+    } catch {
+      return Response.redirect(`${publicOrigin(request)}/auth?google=failed`, 302);
+    }
+  }
   if (method === "POST" && route === "auth/signup") {
     const body = await readJson(request);
     const email = clip(body.email, 200).toLowerCase();
@@ -103,6 +137,9 @@ async function handle(request, path) {
     const rows = await sql("select * from users where email = $1", [email]);
     const user = rows[0];
     if (!user || !verifyPassword(password, user.password_hash)) {
+      if (user?.google_id) {
+        return jsonError("This account uses Google sign-in", 401);
+      }
       return jsonError("Invalid email or password", 401);
     }
     return Response.json({ token: await createToken(user.id, user.email), user: publicUser(user) });

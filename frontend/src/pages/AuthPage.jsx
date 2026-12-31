@@ -1,18 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Eye, EyeOff, ArrowLeft, Loader2 } from 'lucide-react';
 
 const AuthPage = () => {
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return new URLSearchParams(window.location.search).get('mode') !== 'signup';
+  });
+  const googleStatus = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('google');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signup, login } = useAuth();
+  const { signup, login, user } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (user) navigate('/dashboard');
+  }, [user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,6 +51,21 @@ const AuthPage = () => {
           <h1 className="text-3xl font-bold text-gray-900" style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}>maligeeAi</h1>
           <p className="text-gray-500 mt-2">{isLogin ? 'Welcome back!' : 'Create your account'}</p>
         </div>
+
+        {googleStatus === 'missing' && (
+          <p className="text-amber-700 text-sm bg-amber-50 p-3 rounded-xl mb-4">Google sign-in is not set up yet. Use email and password, or ask the owner to add the Google sign-in keys.</p>
+        )}
+        {googleStatus === 'failed' && (
+          <p className="text-red-500 text-sm bg-red-50 p-3 rounded-xl mb-4">Google sign-in did not finish. Try again, or use email and password.</p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => { window.location.href = '/api/auth/google'; }}
+          className="w-full flex items-center justify-center gap-3 px-6 py-3.5 bg-gray-800 hover:bg-gray-700 text-white rounded-full font-medium transition-colors duration-200 mb-4"
+        >
+          Continue with Google
+        </button>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isLogin && (

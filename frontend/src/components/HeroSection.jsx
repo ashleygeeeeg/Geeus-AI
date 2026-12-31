@@ -63,7 +63,7 @@ const HeroSection = () => {
           </h2>
 
           {/* Google Button */}
-          <button onClick={() => navigate('/auth')} className="w-full max-w-sm flex items-center justify-center gap-3 px-6 py-3.5 bg-gray-800 hover:bg-gray-700 text-white rounded-full font-medium transition-colors duration-200 mb-4">
+          <button onClick={() => { window.location.href = '/api/auth/google'; }} className="w-full max-w-sm flex items-center justify-center gap-3 px-6 py-3.5 bg-gray-800 hover:bg-gray-700 text-white rounded-full font-medium transition-colors duration-200 mb-4">
             <img
               src="https://assets.emergent.sh/assets/Google.svg"
               alt="Google"
@@ -86,7 +86,7 @@ const HeroSection = () => {
           </div>
 
           {/* Email Button */}
-          <button onClick={() => navigate('/auth')} className="w-full max-w-sm flex items-center justify-center gap-3 px-6 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full font-medium transition-colors duration-200 mb-4">
+          <button onClick={() => navigate('/auth?mode=signup')} className="w-full max-w-sm flex items-center justify-center gap-3 px-6 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full font-medium transition-colors duration-200 mb-4">
             <Mail className="w-5 h-5" />
             Continue with Email
           </button>
