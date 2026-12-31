@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Plus, LogOut, MessageCircle, Rocket, Edit3, DollarSign, CheckCircle, Clock, Loader2, X } from 'lucide-react';
 import axios from 'axios';
+import { getBackendUrl } from '../config/apiBase';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+const BACKEND_URL = getBackendUrl();
 const API = `${BACKEND_URL}/api`;
 
 const DashboardPage = () => {
@@ -109,6 +110,7 @@ const DashboardPage = () => {
         <div className="mb-8">
           <h2 className="text-2xl font-bold text-gray-900">Welcome, {user?.name || 'there'}!</h2>
           <p className="text-gray-500 mt-1">Manage your builds and deployments</p>
+          <p className="text-sm text-amber-700 mt-2">Deploy currently marks a build as ready. It does not put a new app on the internet yet.</p>
         </div>
 
         {/* Pricing Banner */}
@@ -163,7 +165,7 @@ const DashboardPage = () => {
                   )}
                   {build.status === 'deployed' && (
                     <span className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-emerald-600 text-sm font-medium">
-                      <CheckCircle className="w-3.5 h-3.5" /> Live
+                      <CheckCircle className="w-3.5 h-3.5" /> Marked ready
                     </span>
                   )}
                 </div>

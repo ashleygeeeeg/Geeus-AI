@@ -149,9 +149,7 @@ class TestChatWithAI:
             json={"message": "Hello from anonymous"}
         )
         
-        assert response.status_code == 200
-        data = response.json()
-        assert "response" in data
+        assert response.status_code == 401
 
     @patch('backend.server.db')
     @patch('backend.server.LlmChat')
@@ -226,7 +224,7 @@ class TestChatWithAI:
         )
         
         assert response.status_code == 500
-        assert "AI service error" in response.json()["detail"]
+        assert response.json()["detail"] == "AI service request failed"
 
 
 class TestGetChatHistory:

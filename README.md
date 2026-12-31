@@ -54,6 +54,20 @@ Geeus-AI/
 
 ---
 
+## Hosted app
+
+The published Grok Build app serves the website and API together. It stores accounts, builds, waitlist entries, and chat history in the hosted Postgres database. Chat shows a setup message until an AI key is added.
+
+Local preview of the hosted shape:
+
+```bash
+yarn install
+yarn build
+yarn start
+```
+
+Then open http://localhost:43123
+
 ## Quick Start (Local)
 
 ### Prerequisites

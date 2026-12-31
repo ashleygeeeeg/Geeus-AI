@@ -38,6 +38,7 @@ env/
 /out/
 next-env.d.ts
 *.tsbuildinfo
+.pglite/
 
 # Production builds
 /build

@@ -1,14 +1,26 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
+import { getBackendUrl } from '../config/apiBase';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+const BACKEND_URL = getBackendUrl();
 const API = `${BACKEND_URL}/api`;
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('maligee_token'));
+  const [token, setToken] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    const hash = window.location.hash || '';
+    const match = hash.match(/google_token=([^&]+)/);
+    if (match) {
+      const googleToken = decodeURIComponent(match[1]);
+      localStorage.setItem('maligee_token', googleToken);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return googleToken;
+    }
+    return localStorage.getItem('maligee_token');
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { getBackendUrl } from '../config/apiBase';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+const BACKEND_URL = getBackendUrl();
 const API = `${BACKEND_URL}/api`;
 
 // Showcase items
