@@ -215,10 +215,9 @@ async function handle(request, path) {
     if (!message) return jsonError("Message required", 400);
     const sessionId = clip(body.session_id, 80) || newId();
     const userId = auth.user?.id || "anonymous";
-    const emergentKey = process.env.EMERGENT_LLM_KEY?.trim() || "";
-    const response = emergentKey
-      ? "AI chat is not configured yet. The rest of the app still works. Live Emergent replies are not available on this hosted app yet."
-      : CHAT_SETUP_MESSAGE;
+    // Optional key: hosted chat stays on the setup message until a live provider is wired.
+    void process.env.EMERGENT_LLM_KEY;
+    const response = CHAT_SETUP_MESSAGE;
     const created = nowIso();
     await sql(
       "insert into chat_history (session_id, user_id, role, content, created_at) values ($1,$2,$3,$4,$5), ($1,$2,$6,$7,$5)",
