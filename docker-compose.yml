@@ -1,27 +1,29 @@
-version: '3.8'
-
 services:
   api:
-    build: .
+    build: ./backend
     ports:
       - '8000:8000'
     environment:
-      - MONGODB_URI=mongodb://mongo:27017/geeus
-      - ENV=development
+      - MONGO_URL=mongodb://mongo:27017
+      - DB_NAME=geeus
+      - JWT_SECRET=${JWT_SECRET:-replace-with-a-long-random-secret}
+      - EMERGENT_LLM_KEY=${EMERGENT_LLM_KEY:-}
+      - CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+      - PUBLIC_WEB_URL=${PUBLIC_WEB_URL:-http://localhost:3000}
+      - PUBLIC_API_URL=${PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
       - mongo
     volumes:
-      - ./backend:/app/backend
-    command: uvicorn backend.server:app --host 0.0.0.0 --port 8000 --reload
+      - ./backend:/app
+    command: uvicorn server:app --host 0.0.0.0 --port 8000 --reload
 
   mongo:
     image: mongo:7
+    restart: unless-stopped
     ports:
       - '27017:27017'
     volumes:
       - mongo_data:/data/db
-    environment:
-      - MONGO_INITDB_DATABASE=geeus
 
 volumes:
   mongo_data:

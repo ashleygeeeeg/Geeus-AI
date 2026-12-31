@@ -17,8 +17,9 @@ Geeus-AI/
 ├── backend/           # FastAPI + MongoDB (from CreatorApp24)
 │   ├── server.py
 │   ├── requirements.txt
-│   └── models/
+│   └── routes/
 ├── docker-compose.yml # API + MongoDB orchestration
+├── scripts/start.sh   # One command to start MongoDB, API, and frontend
 └── docs/              # Architecture & integration guides
 ```
 
@@ -56,54 +57,101 @@ Geeus-AI/
 ## Quick Start (Local)
 
 ### Prerequisites
-- Docker & Docker Compose
-- Node.js 18+ (for local frontend development)
-- Python 3.9+ (for local backend development)
+- Python 3.9+
+- Node.js 18–22 (Create React App is unreliable on Node 23+)
+- Yarn 1.x
+- MongoDB running locally, **or** Docker with Docker Compose
 
-### Using Docker Compose
+The app starts without AI keys. Chat stays available and returns a setup message until you add a key.
+
+### One command
 
 ```bash
-# Copy environment files
+chmod +x scripts/start.sh
+./scripts/start.sh
+```
+
+That script copies the example env files if needed, installs backend and frontend packages, starts MongoDB when it can, then starts the API and the website.
+
+- Frontend: http://localhost:3000
+- API: http://localhost:8000
+- API docs: http://localhost:8000/docs
+
+Press Ctrl+C to stop the API and frontend.
+
+### Manual steps
+
+```bash
+# 1. Environment files (safe local defaults; no secrets required)
 cp .env.example .env
 cp frontend/.env.example frontend/.env.local
 
-# Start API + MongoDB
-docker compose up --build
+# 2. Start MongoDB (pick one)
+#    Docker:
+docker compose up -d mongo
+#    Or a local MongoDB install listening on mongodb://localhost:27017
 
-# In another terminal, start frontend dev server
+# 3. Backend
+python3 -m venv backend/.venv
+source backend/.venv/bin/activate
+pip install -r backend/requirements.txt
+cd backend
+uvicorn server:app --host 0.0.0.0 --port 8000 --reload
+
+# 4. Frontend (another terminal)
 cd frontend
 yarn install
 yarn start
 ```
 
-Frontend: http://localhost:3000
-API: http://localhost:8000
-API Docs: http://localhost:8000/docs
+### Using Docker Compose for the API
+
+```bash
+cp .env.example .env
+cp frontend/.env.example frontend/.env.local
+
+docker compose up --build
+
+# In another terminal
+cd frontend
+yarn install
+yarn start
+```
 
 ---
 
 ## Environment Variables
 
 ### Root `.env` (Backend)
-See `.env.example`:
+See `.env.example`. Local defaults:
+
 ```
-MONGODB_URI=mongodb://mongo:27017/geeus
-JWT_SECRET=your-secret-key
-EMERGENT_API_KEY=your-api-key
+MONGO_URL=mongodb://localhost:27017
+DB_NAME=geeus
+JWT_SECRET=replace-with-a-long-random-secret
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+EMERGENT_LLM_KEY=
 ```
+
+`EMERGENT_LLM_KEY` is optional. Leave it empty to run the rest of the app. Live AI replies also need the optional `emergentintegrations` package, which is not published on PyPI.
+
+Change `JWT_SECRET` before any real deployment.
 
 ### Frontend `frontend/.env.local`
 See `frontend/.env.example`:
+
 ```
-REACT_APP_API_URL=http://localhost:8000
-REACT_APP_WEB_URL=http://localhost:3000
+REACT_APP_BACKEND_URL=http://localhost:8000
+REACT_APP_PUBLIC_WEB_URL=http://localhost:3000
 ```
+
+The frontend talks to the API at `REACT_APP_BACKEND_URL`. If that variable is missing, it falls back to `http://localhost:8000`.
 
 ---
 
 ## API Overview
 
-See [`contracts.md`](./contracts.md) for full API specification.
+See [`contracts.md`](./contracts.md) for the original API specification.
 
 ### Key Endpoints
 - `POST /api/auth/signup` — Register account
@@ -112,6 +160,7 @@ See [`contracts.md`](./contracts.md) for full API specification.
 - `POST /api/waitlist` — Add to waitlist
 - `POST /api/chat` — Send chat message
 - `GET /api/integrations/appmaker24` — AppMaker24 URLs
+- `GET /api/system/health` — Health check
 
 ---
 
@@ -126,7 +175,7 @@ Configure root directory: `frontend`
 
 ### Backend (Docker / Railway / Render)
 ```bash
-docker build -t geeus-api .
+docker build -t geeus-api ./backend
 docker run -p 8000:8000 geeus-api
 ```
 
@@ -147,8 +196,8 @@ Full guide: [`docs/APPMAKER24.md`](./docs/APPMAKER24.md)
 
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — Production layout
 - [`docs/APPMAKER24.md`](./docs/APPMAKER24.md) — AppCreator24 WebView integration
+- [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) — Local development notes
 - [`contracts.md`](./contracts.md) — API contracts & endpoints
-- [`CONTRIBUTING.md`](./CONTRIBUTING.md) — Development guidelines
 
 ---
 
@@ -156,17 +205,6 @@ Full guide: [`docs/APPMAKER24.md`](./docs/APPMAKER24.md)
 
 - **Clone (Frontend):** https://github.com/ashleygeeeeg/Clone
 - **CreatorApp24 (Backend):** https://github.com/ashleygeeeeg/creatorapp24
-
----
-
-## Roadmap
-
-- [ ] Self-hosting guide
-- [ ] Plugin system
-- [ ] Admin dashboard
-- [ ] Multi-tenant support
-
-See [Issues](https://github.com/ashleygeeeeg/Geeus-AI/issues) for full roadmap.
 
 ---
 
